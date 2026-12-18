@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 // Vertex shader: uses global UBO names view/proj defined in global_ubos.glsl
 #include "includes/globalUbos.glsl"
 

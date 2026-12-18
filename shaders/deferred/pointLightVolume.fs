@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 
 layout (location = 0) out vec4 FragColor;
 layout (location = 1) out vec4 BrightColor;
@@ -10,7 +10,7 @@ layout (binding = 14) uniform sampler2D gEmissive;
 
 #include "../includes/globalUbos.glsl"
 
-uniform int lightIndex; 
+flat in int vLightIndex;
 
 // dummy material uniforms required by lightingCommon.glsl to compile
 uniform sampler2D material_diffuse;
@@ -61,7 +61,7 @@ void main()
     float rawReflectivity = texture(gAlbedoSpec, TexCoords).a;
     float metallic = abs(rawReflectivity);
 
-    vec3 result = CalcPointLight(lightIndex, normal, fragPos, viewDir, albedo, roughness, metallic);
+    vec3 result = CalcPointLight(vLightIndex, normal, fragPos, viewDir, albedo, roughness, metallic);
 
     FragColor = vec4(result, 1.0);
 

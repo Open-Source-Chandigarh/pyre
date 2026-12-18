@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 
 layout (binding = 5) uniform sampler2D gDepth;
 layout (binding = 6) uniform sampler2D gNormal;

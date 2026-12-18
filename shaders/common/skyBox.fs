@@ -1,5 +1,5 @@
 // skybox.fs
-#version 420 core
+#version 430 core
 out vec4 FragColor;
 out vec4 BrightColor;
 

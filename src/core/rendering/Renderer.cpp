@@ -252,6 +252,7 @@ void Renderer::BeginScene(const Camera &camera, LightManager &lightManager, floa
     LoadRequiredShaders();
     EnsureShadowBuffer();
     EnsurePointShadowBuffer();
+    lightManager.AssignShadowLayers(camera.Position);
 
     // uploading lighting data to the uniform buffer object ensures all shaders have access to light sources
     lightManager.UploadLightsToGPU();
@@ -775,7 +776,8 @@ void Renderer::RenderLocalLightVolumes(LightManager &lightManager, Framebuffer &
         pointLightVolumeShader->setInt("pointShadowMap", Bindings::TEX_SLOT_POINT_SHADOW);
     }
 
-    int shadowLayerIndex = 0;
+    std::vector<glm::mat4> lightMatrices;
+    lightMatrices.reserve(lightManager.points.size());
 
     for (const auto &light : lightManager.points)
     {
@@ -785,13 +787,16 @@ void Renderer::RenderLocalLightVolumes(LightManager &lightManager, Framebuffer &
         glm::mat4 model(1.0f);
         model = glm::translate(model, light.position);
         model = glm::scale(model, glm::vec3(light.radius));
+        
+        lightMatrices.push_back(model);
+    }
 
-        pointLightVolumeShader->setMat4("model", model);
-        // pass the index so the shader knows which UBO array element and which shadow layer to use
-        pointLightVolumeShader->setInt("lightIndex", shadowLayerIndex);
-        pointLightSphere->DrawSimple();
-
-        shadowLayerIndex++;
+    if (!lightMatrices.empty())
+    {
+        pointLightSphere->SetupInstancing(lightMatrices);
+        
+        // single draw call for all light volumes
+        pointLightSphere->DrawInstanced(*pointLightVolumeShader, lightMatrices.size());
     }
 
     glDisable(GL_DEPTH_CLAMP);
@@ -1074,11 +1079,9 @@ void Renderer::RenderPointShadows(const LightManager &lightManager)
     glViewport(0, 0, pointShadowFBO->Width(), pointShadowFBO->Height());
     glClear(GL_DEPTH_BUFFER_BIT);
 
-    int activeLights = std::min((int) lightManager.points.size(), 8);
-    int shadowLayerIndex = 0;
-    for (int i = 0; i < activeLights; i++)
+    for (int i = 0; i < lightManager.points.size(); i++)
     {
-        if (!lightManager.points[i].enabled)
+        if (!lightManager.points[i].enabled || lightManager.points[i].shadowLayer == -1)
             continue;
         glm::vec3 pos = lightManager.points[i].position;
         float lightRadius = lightManager.points[i].radius;
@@ -1104,7 +1107,7 @@ void Renderer::RenderPointShadows(const LightManager &lightManager)
 
         // Upload  Ubo
         pointShadowUBO->UploadData(&uboData, sizeof(PointShadowData));
-        pointShadowShader->setInt("lightIndex", shadowLayerIndex);
+        pointShadowShader->setInt("lightIndex", lightManager.points[i].shadowLayer);
 
         RenderBatches(pointShadowShader);
 
@@ -1113,8 +1116,6 @@ void Renderer::RenderPointShadows(const LightManager &lightManager)
             if (e->renderComp && e->renderComp->instanceCount > 1)
                 DrawEntityInPass(e.get(), pointShadowShader, true);
         }
-
-        shadowLayerIndex++;
     }
 
     glEnable(GL_CULL_FACE);
@@ -1238,7 +1239,8 @@ void Renderer::RenderScene(std::vector<std::shared_ptr<Entity>> entities, Camera
         if (useDeferred)
         {
             RenderGeometryPass();
-            RenderSSAOPass(sceneFBO.Width(), sceneFBO.Height());
+            if (renderSSAO)
+                RenderSSAOPass(sceneFBO.Width(), sceneFBO.Height());
 
             sceneFBO.Bind();
             const float clearCol[] = {clearColor.r, clearColor.g, clearColor.b, 1.0f};

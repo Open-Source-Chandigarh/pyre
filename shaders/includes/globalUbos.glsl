@@ -8,7 +8,7 @@ layout(std140, binding = 0) uniform CameraData
 };
 
 // binding 1: lighting data (updates when lights change)
-layout(std140, binding = 1) uniform LightsData
+layout(std430, binding = 1) buffer LightsData
 {
     // directional light
     vec4 dir_direction;
@@ -23,11 +23,11 @@ layout(std140, binding = 1) uniform LightsData
     int _pad1;
 
     // point lights (max = 8)
-    vec4 point_position[8];
-    vec4 point_ambient[8];
-    vec4 point_diffuse[8];
-    vec4 point_specular[8];
-    vec4 point_params[8]; 
+    vec4 point_position[10000];
+    vec4 point_ambient[10000];
+    vec4 point_diffuse[10000];
+    vec4 point_specular[10000];
+    vec4 point_params[10000]; 
 
     // spot lights (max = 4)
     vec4 spot_position[4];

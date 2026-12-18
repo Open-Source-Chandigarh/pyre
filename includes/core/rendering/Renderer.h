@@ -47,6 +47,7 @@ class Renderer
     bool useDeferred = false;
     float ssaoRadius = 0.5f;
     float iblStrength = 1.0f;
+    bool renderSSAO = true;
 
   private:
     // internal initialization helpers

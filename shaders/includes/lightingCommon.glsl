@@ -82,6 +82,8 @@ vec3 FresnelSchlickRoughness(float cosTheta, vec3 F0, float roughness)
 
 float CalcPointShadow(int lightIndex, vec3 fragPos, vec3 lightPos, vec3 normal)
 {
+    int shadowLayerIndex = int(point_specular[lightIndex].w);
+    if (shadowLayerIndex < 0) return 0.0;
     vec3 fragToLight = fragPos - lightPos;
     float currentDepth = length(fragToLight);
     
@@ -98,11 +100,11 @@ float CalcPointShadow(int lightIndex, vec3 fragPos, vec3 lightPos, vec3 normal)
     if(normalizedDepth > 1.0) return 0.0;
 
     float shadow = 0.0;
-    int samples = 20;
+    int samples = 8;
     
     // For "Real" looking shadows, the blur radius should be small and tight.
     // If this is too large, we get "Peter Panning"
-    float diskRadius = 0.01; 
+    float diskRadius = 0.015; 
 
     for(int i = 0; i < samples; ++i)
     {
@@ -115,7 +117,7 @@ float CalcPointShadow(int lightIndex, vec3 fragPos, vec3 lightPos, vec3 normal)
         
         // The hardware does the heavy lifting here. It checks neighbors and smooths the result.
         // Returns 1.0 if LIT, 0.0 if SHADOWED (or value in between)
-        shadow += texture(pointShadowMap, vec4(sampleDir, lightIndex), normalizedDepth);
+        shadow += texture(pointShadowMap, vec4(sampleDir, shadowLayerIndex), normalizedDepth);
     }
     
     shadow /= float(samples);
@@ -312,6 +314,7 @@ vec3 CalcPointLight(int idx, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 albed
 
     float distance = length(lightPos - fragPos);
     float radius = point_params[idx].w;
+    if (distance >= radius) return vec3(0.0);
     float physicalAttenuation = 1.0 / max(distance * distance, 0.001);
 
     // windowing function from ue4 to to smoothly scale light to 0.0 when at the edge of the radius

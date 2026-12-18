@@ -40,7 +40,7 @@ class Camera
     float MouseSensitivity;
     float Zoom;
     float Near = 0.1f;
-    float Far = 500.0f;
+    float Far = 2000.0f;
 
     // constructor with vectors
     Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f),
@@ -73,7 +73,7 @@ class Camera
     {
         Zoom = StartZoom;
         Near = 0.1f;
-        Far = 500.0f;
+        Far = 2000.0f;
     }
 
     void Reset()

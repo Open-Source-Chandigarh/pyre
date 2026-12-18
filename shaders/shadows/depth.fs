@@ -1,5 +1,5 @@
 // depth.fs
-#version 420 core
+#version 430 core
 
 void main()
 {             

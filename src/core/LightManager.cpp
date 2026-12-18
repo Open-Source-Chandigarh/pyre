@@ -4,9 +4,10 @@
 #include "core/rendering/geometry/GeometryFactory.h"
 #include <iostream>
 #include <sstream>
+#include <algorithm>
 
-static constexpr int GLSL_MAX_POINT_LIGHTS = 8; // must match shader (#define MAX_POINT_LIGHTS 8)
-static constexpr int GLSL_MAX_SPOT_LIGHTS = 4;  // must match shader (#define MAX_SPOT_LIGHTS 4)
+static constexpr int GLSL_MAX_POINT_LIGHTS = 10000; // must match shader (#define MAX_POINT_LIGHTS)
+static constexpr int GLSL_MAX_SPOT_LIGHTS = 4;  // must match shader (#define MAX_SPOT_LIGHTS)
 
 LightManager::LightManager()
 {
@@ -46,12 +47,49 @@ void LightManager::ClearSpotLights()
 void LightManager::InitUBO()
 {
     // create the buffer for 'LightsData' struct at binding point 1
-    lightUBO = std::make_unique<UniformBuffer>(sizeof(LightsData), 1);
+    lightSSBO = std::make_unique<ShaderStorageBuffer>(sizeof(LightsData), 1);
+}
+
+void LightManager::AssignShadowLayers(const glm::vec3 &cameraPos)
+{
+    for (auto& light : points) 
+    {
+        light.shadowLayer = -1;
+    }
+
+    std::vector<PointLight*> shadowCandidates;
+    for (auto &light : points) 
+    {
+        if (light.enabled && light.castShadows) 
+        {
+            shadowCandidates.push_back(&light);
+        }
+    }
+
+    // sort candidates by distance to the camera (closest first)
+    // we use distance squared to avoid the expensive sqrt() function
+    std::sort(shadowCandidates.begin(), shadowCandidates.end(), 
+        [&cameraPos](const PointLight* a, const PointLight* b) {
+            float distA = glm::dot(a->position - cameraPos, a->position - cameraPos);
+            float distB = glm::dot(b->position - cameraPos, b->position - cameraPos);
+            return distA < distB;
+        });
+
+    int maxShadowMaps = 8;
+    int assignedCount = 0;
+
+    for (PointLight* light : shadowCandidates) 
+    {
+        if (assignedCount >= maxShadowMaps) break;
+        
+        light->shadowLayer = assignedCount;
+        assignedCount++;
+    }
 }
 
 void LightManager::UploadLightsToGPU()
 {
-    if (!lightUBO)
+    if (!lightSSBO)
     {
         InitUBO();
     }
@@ -76,7 +114,8 @@ void LightManager::UploadLightsToGPU()
         data.point_position[pcount] = glm::vec4(p.position, 0.0f);
         data.point_ambient[pcount] = glm::vec4(p.ambient, 0.0f);
         data.point_diffuse[pcount] = glm::vec4(p.diffuse, 0.0f);
-        data.point_specular[pcount] = glm::vec4(p.specular, 0.0f);
+        // we store the shadow layer index in w component of specular
+        data.point_specular[pcount] = glm::vec4(p.specular, (float)p.shadowLayer);
         data.point_params[pcount] = glm::vec4(p.constant, p.linear, p.quadratic, p.radius);
 
         pcount++;
@@ -103,7 +142,7 @@ void LightManager::UploadLightsToGPU()
     data.numSpotLights = scount;
 
     // upload to gpu using wrapper
-    lightUBO->UploadData(&data, sizeof(LightsData));
+    lightSSBO->UploadData(&data, sizeof(LightsData));
 }
 
 void LightManager::ApplyToShader(Shader &shader, Renderer &renderer, const glm::mat4 &view, const glm::mat4 &proj)

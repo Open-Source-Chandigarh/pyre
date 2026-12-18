@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 layout (location = 0) out vec4 gNormal;   // A = Roughness
 layout (location = 1) out vec4 gAlbedo;   // A = Metallic
 layout (location = 2) out vec3 gEmissive;

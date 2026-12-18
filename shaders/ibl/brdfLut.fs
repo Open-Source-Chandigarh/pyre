@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 out vec2 FragColor;
 in vec2 TexCoords;
 

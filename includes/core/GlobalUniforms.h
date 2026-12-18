@@ -28,11 +28,11 @@ struct LightsData
     int _pad1;
 
     // point light arrays (max 8)
-    glm::vec4 point_position[8];
-    glm::vec4 point_ambient[8];
-    glm::vec4 point_diffuse[8];
-    glm::vec4 point_specular[8];
-    glm::vec4 point_params[8]; // x=const, y=lin, z=quad
+    glm::vec4 point_position[10000];
+    glm::vec4 point_ambient[10000];
+    glm::vec4 point_diffuse[10000];
+    glm::vec4 point_specular[10000];
+    glm::vec4 point_params[10000]; // x=const, y=lin, z=quad
 
     // spot light arrays (max 4)
     glm::vec4 spot_position[4];

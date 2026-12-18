@@ -3,6 +3,7 @@
 #include "core/UniformBuffer.h"
 #include "core/rendering/Mesh.h"
 #include "helpers/Shader.h"
+#include "core/ShaderStorageBuffer.h"
 #include <glm/glm.hpp>
 #include <vector>
 
@@ -20,6 +21,8 @@ struct PointLight
     float quadratic = 0.032f;
     float radius = 25.0f;
     unsigned int depthMap = 0;
+    bool castShadows = true;
+    int shadowLayer = -1;
 };
 
 struct SpotLight
@@ -44,6 +47,7 @@ class LightManager
 {
   public:
     LightManager();
+    void AssignShadowLayers(const glm::vec3 &cameraPos);
     void SetDirectional(const glm::vec3 &dir, const glm::vec3 &ambient, const glm::vec3 &diffuse,
                         const glm::vec3 &specular);
 
@@ -89,7 +93,7 @@ class LightManager
     void RenderDebugLights(const glm::mat4 &view, const glm::mat4 &proj);
 
   private:
-    std::unique_ptr<UniformBuffer> lightUBO;
+    std::unique_ptr<ShaderStorageBuffer> lightSSBO;
     glm::vec3 dir = glm::vec3(0.0f);
     glm::vec3 dirAmbient = glm::vec3(0.0f);
     glm::vec3 dirDiffuse = glm::vec3(0.0f);

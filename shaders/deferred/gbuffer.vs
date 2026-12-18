@@ -1,4 +1,4 @@
-#version 420 core
+#version 430 core
 #include "../includes/globalUbos.glsl"
 
 layout (location = 0) in vec3 aPos;

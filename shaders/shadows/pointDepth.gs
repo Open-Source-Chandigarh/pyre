@@ -1,4 +1,4 @@
-#version 420
+#version 430 core
 #include "../includes/globalUbos.glsl"
 layout (triangles) in;
 layout (triangle_strip, max_vertices=18) out;
