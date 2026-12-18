@@ -1,7 +1,7 @@
 #version 430 core
 layout (location = 0) out vec4 gNormal;   // A = Roughness
 layout (location = 1) out vec4 gAlbedo;   // A = Metallic
-layout (location = 2) out vec3 gEmissive;
+layout (location = 2) out vec4 gEmissive;
 
 in vec3 FragPos;
 in vec2 TexCoords;
@@ -83,7 +83,7 @@ void main()
         emission *= emission_tint;
     }
 
-    gEmissive = emission;
+    gEmissive = vec4(emission, 1.0);
 
     if (material_skybox_present == 1) // inverse sign to let lighting pass know that we want env mapping
         gAlbedo.a = -metallic; 

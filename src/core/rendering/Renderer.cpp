@@ -1337,7 +1337,9 @@ void Renderer::RenderGBufferImGuiWindow()
 
     if (ImGui::CollapsingHeader("Albedo (RGB) + Specular (A)", ImGuiTreeNodeFlags_DefaultOpen))
     {
+        ImGui::GetWindowDrawList()->AddCallback([](const ImDrawList *, const ImDrawCmd *) { glDisable(GL_BLEND); }, nullptr);
         ImGui::Image((void *) gBufferFBO->GetColorTexture(1), texSize, uv0, uv1);
+        ImGui::GetWindowDrawList()->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
     }
 
     if (ImGui::CollapsingHeader("Emissive Map", ImGuiTreeNodeFlags_DefaultOpen))
