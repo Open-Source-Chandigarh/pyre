@@ -48,6 +48,7 @@ void LightManager::InitUBO()
 {
     // create the buffer for 'LightsData' struct at binding point 1
     lightSSBO = std::make_unique<ShaderStorageBuffer>(sizeof(LightsData), 1);
+    gpuLightData = std::make_unique<LightsData>();
 }
 
 void LightManager::AssignShadowLayers(const glm::vec3 &cameraPos)
@@ -95,7 +96,7 @@ void LightManager::UploadLightsToGPU()
     }
 
     // fill the struct on cpu
-    LightsData data{};
+    LightsData &data = *gpuLightData;
 
     // directional
     data.dir_direction = glm::vec4(dir, 0.0f);
@@ -142,7 +143,7 @@ void LightManager::UploadLightsToGPU()
     data.numSpotLights = scount;
 
     // upload to gpu using wrapper
-    lightSSBO->UploadData(&data, sizeof(LightsData));
+    lightSSBO->UploadData(gpuLightData.get(), sizeof(LightsData));
 }
 
 void LightManager::ApplyToShader(Shader &shader, Renderer &renderer, const glm::mat4 &view, const glm::mat4 &proj)

@@ -94,6 +94,7 @@ class LightManager
 
   private:
     std::unique_ptr<ShaderStorageBuffer> lightSSBO;
+    std::unique_ptr<LightsData> gpuLightData;
     glm::vec3 dir = glm::vec3(0.0f);
     glm::vec3 dirAmbient = glm::vec3(0.0f);
     glm::vec3 dirDiffuse = glm::vec3(0.0f);
